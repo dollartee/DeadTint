@@ -1,0 +1,43 @@
+name: Release
+
+# Push a tag such as v2.4.1 to build the app and publish it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Check that the tag matches the app version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/DeadTint.csproj)).SelectSingleNode('//Version').InnerText
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match version $version" }
+      - name: Build
+        run: dotnet publish src -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out
+      - name: Check that the app starts
+        shell: pwsh
+        run: |
+          $app = Start-Process out/DeadTint.exe -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { throw "DeadTint closed with code $($app.ExitCode)" }
+          $app | Stop-Process
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pack | Out-Null
+          Copy-Item out/DeadTint.exe, release/README.txt, LICENSE, THIRD-PARTY-NOTICES.txt pack
+          Compress-Archive pack/* "DeadTint-$($env:GITHUB_REF_NAME.Substring(1)).zip"
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item DeadTint-*.zip).FullName --title "DeadTint $($env:GITHUB_REF_NAME.Substring(1))" --notes-file release/notes.md --verify-tag

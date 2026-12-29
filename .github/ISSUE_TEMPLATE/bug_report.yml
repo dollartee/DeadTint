@@ -1,0 +1,33 @@
+name: Something doesn't work
+description: Report a problem with DeadTint
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Deadlock only loads changes when it starts. Please press Apply and restart the game once before you report.
+  - type: input
+    id: version
+    attributes:
+      label: DeadTint version
+      placeholder: 2.4.1
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options: [Heroes, Skins, Tracers, Crosshair, Map and sky, Sound, Performance, Installing or removing, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Screenshots help. Check that they don't show anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: Which other Deadlock mods do you have installed?

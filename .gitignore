@@ -1,0 +1,22 @@
+# build output
+bin/
+obj/
+dist/
+github/
+*.zip
+*.exe
+.vs/
+*.user
+
+# other people's sounds, game files and packs do not belong in the repository
+Sounds/
+*.ogg
+*.wav
+*.mp3
+*.vpk
+*.vsnd_c
+gameinfo.gi*
+
+# personal settings
+settings.json
+testfiles/

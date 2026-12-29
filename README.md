@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/banner.png" alt="DeadTint: your colours, crosshair and hit sounds for Deadlock" width="100%"></p>
 
+<h1 align="center">DeadTint: Deadlock mod tool for hero colours, hit sounds, tracers and crosshairs</h1>
+
 <p align="center">
   <a href="https://github.com/dollartee/DeadTint/releases/latest"><img src="https://img.shields.io/github/v/release/dollartee/DeadTint?label=download&color=8a2bff" alt="Latest release"></a>
   <a href="https://github.com/dollartee/DeadTint/actions/workflows/build.yml"><img src="https://github.com/dollartee/DeadTint/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
@@ -7,7 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-ff2bd6" alt="MIT licence"></a>
 </p>
 
-DeadTint is a free Windows app that changes how [Deadlock](https://store.steampowered.com/app/1422450/Deadlock/) looks and sounds on your PC. Pick your colours, see them in 3D, press one button. Only you see and hear the changes.
+DeadTint is a free, open-source Windows app for customising [Deadlock](https://store.steampowered.com/app/1422450/Deadlock/), Valve's hero shooter. Recolour heroes, add your own hit sounds, make bullet tracers easier to see, turn the map white and the sky black, or build a crosshair. Pick what you like, see it in 3D and press one button, without editing game files by hand. Only you see and hear the changes.
 
 <p align="center"><b><a href="https://github.com/dollartee/DeadTint/releases/latest/download/DeadTint.exe">Download DeadTint.exe</a></b> · <a href="docs/GUIDE.md">Guide</a> · <a href="https://github.com/dollartee/DeadTint/issues/new/choose">Report a problem</a></p>
 
@@ -18,7 +20,7 @@ DeadTint is a free Windows app that changes how [Deadlock](https://store.steampo
 
 | Original | DeadTint |
 |---|---|
-| ![A street in Deadlock with its original look](docs/map-before.jpg) | ![The same street with a white map, black sky and purple Vyper](docs/map-after.jpg) |
+| ![Deadlock map with its original look](docs/map-before.jpg) | ![Deadlock with a white map mod, black sky and purple Vyper](docs/map-after.jpg) |
 
 Real screenshots from hero testing, with a white map theme, a pitch black sky and a purple hero. The white takes on the colour of the game's lights, so it looks blue at night and warmer near lamps.
 
@@ -50,15 +52,31 @@ You need Windows 10 or 11 (64-bit). Windows may warn about an unknown publisher,
 
 | Heroes | Crosshair |
 |---|---|
-| ![Hero colours with a 3D preview](docs/heroes.png) | ![Crosshair editor with hit marker preview](docs/crosshair.png) |
+| ![Deadlock hero colour changer with a 3D preview](docs/heroes.png) | ![Deadlock crosshair editor with a hit marker preview](docs/crosshair.png) |
 | **Tracers** | **Map and sky** |
-| ![Tracer colour and size](docs/tracers.png) | ![Map themes and sky colour](docs/map.png) |
+| ![Deadlock bullet tracer colour and size](docs/tracers.png) | ![Deadlock map themes and sky colour](docs/map.png) |
+
+## How to
+
+Each of these ends the same way: close Deadlock, press **Apply to Deadlock** and start the game.
+
+**Change hit sounds in Deadlock.** Open **Sound** and add your own OGG, WAV or MP3 files for headshots, body shots or kills.
+
+**Change hero colours in Deadlock.** Open **Heroes**, pick a colour and a surface, and use it for everyone or for one hero.
+
+**Make bullet tracers bigger or brighter.** Open **Tracers** and choose a colour and size. On a white map, turn on the solid colour.
+
+**Get a white map and a black sky.** Open **Map & Sky**, pick a white theme and set the sky to black.
+
+**Get a custom crosshair.** Open **Crosshair** and start from a shape or a pro preset. You don't need console commands.
+
+**Install a Deadlock skin.** Download one, for example from GameBanana, and drop the file on the **Skins** page.
 
 ## Questions
 
-<details><summary><b>Can I get banned?</b></summary>
+<details><summary><b>Is this a cheat? Can I get banned?</b></summary>
 
-DeadTint adds a pack and a few settings to your game folder. It doesn't touch the running game, and it never shows anyone through walls. Valve hasn't approved it though, so you use it at your own risk.
+DeadTint has no aimbot or wallhack. It adds a pack and a few settings to your game folder. It doesn't touch the running game, and it never shows anyone through walls. Valve hasn't approved it though, so you use it at your own risk.
 </details>
 
 <details><summary><b>Nothing changed in the game. Why?</b></summary>

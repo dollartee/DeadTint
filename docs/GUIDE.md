@@ -1,4 +1,6 @@
-# DeadTint guide
+# DeadTint guide: customising Deadlock
+
+How to change hero colours, skins, tracers, the crosshair, the map, the sky and hit sounds in Deadlock with [DeadTint](../README.md).
 
 [Heroes](#heroes) · [Skins](#skins) · [Tracers](#tracers) · [Crosshair](#crosshair) · [Map and sky](#map-and-sky) · [Sound](#sound) · [Performance](#performance) · [Installing and removing](#installing-and-removing)
 

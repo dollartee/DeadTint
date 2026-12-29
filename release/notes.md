@@ -2,8 +2,8 @@ First public release of DeadTint, a free Windows app that changes how Deadlock l
 
 **Install**
 
-1. Download `DeadTint-2.4.1.zip` below and unpack it.
-2. Run `DeadTint.exe` and choose what you want to change.
+1. Download **[DeadTint.exe](https://github.com/dollartee/DeadTint/releases/download/v2.4.1/DeadTint.exe)**. That one file is the whole app, with nothing to unpack or install.
+2. Open it and choose what you want to change.
 3. Close Deadlock, press **Apply to Deadlock** and start the game.
 
 **What's inside**
@@ -15,5 +15,7 @@ First public release of DeadTint, a free Windows app that changes how Deadlock l
 - New and not fully tested in matches yet: crosshair editor, hero skins, enemies only, performance options
 
 You need Windows 10 or 11 (64-bit). Windows may warn about an unknown publisher, because the app isn't code-signed. GitHub built this download directly from the source code in this repository.
+
+The zip holds the same app plus the readme and licences, which are also here: [licence](https://github.com/dollartee/DeadTint/blob/v2.4.1/LICENSE), [third-party notices](https://github.com/dollartee/DeadTint/blob/v2.4.1/THIRD-PARTY-NOTICES.txt).
 
 DeadTint is an unofficial fan project, not made or endorsed by Valve. Use it at your own risk.

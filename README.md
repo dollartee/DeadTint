@@ -9,7 +9,7 @@
 
 DeadTint is a free Windows app that changes how [Deadlock](https://store.steampowered.com/app/1422450/Deadlock/) looks and sounds on your PC. Pick your colours, see them in 3D, press one button. Only you see and hear the changes.
 
-<p align="center"><b><a href="https://github.com/dollartee/DeadTint/releases/latest">Download for Windows</a></b> · <a href="docs/GUIDE.md">Guide</a> · <a href="https://github.com/dollartee/DeadTint/issues/new/choose">Report a problem</a></p>
+<p align="center"><b><a href="https://github.com/dollartee/DeadTint/releases/latest/download/DeadTint.exe">Download DeadTint.exe</a></b> · <a href="docs/GUIDE.md">Guide</a> · <a href="https://github.com/dollartee/DeadTint/issues/new/choose">Report a problem</a></p>
 
 ![Four heroes with a galaxy, hex, lava and carbon look](docs/looks.webp)
 <p align="center"><sub>3D render with DeadTint's patterns, not gameplay footage.</sub></p>
@@ -24,8 +24,8 @@ Real screenshots from hero testing, with a white map theme, a pitch black sky an
 
 ## Get started
 
-1. Download the zip from [Releases](https://github.com/dollartee/DeadTint/releases/latest) and unpack it.
-2. Run `DeadTint.exe`. It finds Deadlock through Steam, and there is nothing to install.
+1. Download **[DeadTint.exe](https://github.com/dollartee/DeadTint/releases/latest/download/DeadTint.exe)**. That one file is the whole app, with nothing to unpack or install.
+2. Open it. It finds Deadlock through Steam.
 3. Choose what you want to change.
 4. Close Deadlock, press **Apply to Deadlock** and start the game.
 

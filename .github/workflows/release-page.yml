@@ -1,0 +1,28 @@
+name: Release page
+
+# When release/notes.md changes, update the text of the latest release
+# and make sure DeadTint.exe can be downloaded without the zip.
+on:
+  push:
+    branches: [main]
+    paths: [release/notes.md]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx DeadTint.exe; then
+            gh release download "$tag" --pattern 'DeadTint-*.zip'
+            unzip -j DeadTint-*.zip DeadTint.exe
+            gh release upload "$tag" DeadTint.exe
+          fi
+          gh release edit "$tag" --notes-file release/notes.md

@@ -57,6 +57,15 @@ Skins belong to the people who made them. They stay on your PC and are left out 
 - How much FPS you gain depends on your PC. It hasn't been measured.
 - Field of view and engine settings are lines in `gameinfo.gi`, inside a block marked "DeadTint settings". Lines from other mods that set the same thing are commented out while yours are on, and come back when you turn them off.
 
+## Presets
+
+- **Save Preset** on the Home page puts your whole setup in one `.deadtint` file: looks, tracers, map, sky, crosshair, sounds, pictures, engine settings and graphics options. Only share sounds and pictures you have the right to share.
+- If you use [CompLock](https://deadlockconfig.com/), its engine settings come along too. Its mods aren't in the file. DeadTint downloads them from CompLock's site and checks each one against CompLock's checksum.
+- **Open Preset** shows what a preset contains. Nothing changes until you press **Use and Apply**.
+- Your previous setup is saved first, in `%APPDATA%\DeadTint\Presets`. Open that file to go back.
+- Resolution, window mode, skins and saved looks aren't part of a preset.
+- Presets can't set anything for servers, networking or cheats. DeadTint leaves such lines out.
+
 ## Installing and removing
 
 - Deadlock locks its files while it is open. If you press Apply then, DeadTint waits and finishes once you close the game.

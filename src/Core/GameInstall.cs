@@ -82,12 +82,43 @@ public sealed class GameInstall(string citadel)
     public static string PatchEngine(string text, IReadOnlyDictionary<string, string> set)
     {
         text = Block.Replace(text, "").Replace(Parked, ""); if (set.Count == 0) return text;
+        if (set.ContainsKey(Fog)) { text = PatchFog(text); set = set.Where(x => x.Key != Fog).ToDictionary(); if (set.Count == 0) return text; }
         var m = Regex.Match(text, @"^(?<i>[ \t]*)""?ConVars""?[ \t]*(//[^\n]*)?\r?\n[ \t]*\{[^\n]*?(?<nl>\r?\n)", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (!m.Success) throw new InvalidDataException("gameinfo.gi has no ConVars part. A Deadlock update changed it.");
         var at = m.Index + m.Length; var tail = text[at..];
         foreach (var k in set.Keys) tail = Regex.Replace(tail, $@"^(?=[ \t]*""?{Regex.Escape(k)}""?[ \t]+""?[^\s""{{]+""?[ \t]*(//[^\n]*)?\r?$)", Parked, RegexOptions.Multiline);
         var pad = m.Groups["i"].Value + "\t"; var nl = m.Groups["nl"].Value;
         return text[..at] + pad + Start + nl + string.Concat(set.Select(x => $"{pad}\"{x.Key}\" \"{x.Value}\"{nl}")) + pad + End + nl + tail;
     }
+    // Distance fog is switched in another part of the file than the engine settings.
+    public const string Fog = "@fog"; static readonly string[] FogNames = ["NonTexturedGradientFog", "CubemapFog", "VolumetricFog"];
+    static Regex FogLine(string v) => new($@"^(?<i>[ \t]*)""?(?<n>{string.Join('|', FogNames)})""?[ \t]+""?{v}""?[ \t]*(//[^\n]*)?(?<nl>\r?\n)", RegexOptions.Multiline);
+    static string PatchFog(string text)
+    {
+        var all = FogLine("1").Matches(text); if (all.Count == 0) return text; var (at, pad, nl) = (all[0].Index, all[0].Groups["i"].Value, all[0].Groups["nl"].Value);
+        var block = pad + Start + nl + string.Concat(all.Select(m => m.Groups["n"].Value).Distinct().Select(n => $"{pad}\"{n}\" \"0\"{nl}")) + pad + End + nl;
+        return text[..at] + block + FogLine("1").Replace(text[at..], m => Parked + m.Value);
+    }
+    public bool FogIsOff() => FogLine("0").Matches(PatchEngine(File.ReadAllText(GameInfo), new Dictionary<string, string>())).Select(m => m.Groups["n"].Value).Distinct().Count() == FogNames.Length;
+
+    /// <summary>Plain name and value lines of the ConVars part. When a name comes up twice, the last one counts.</summary>
+    static Dictionary<string, string> ConVars(string text)
+    {
+        var d = new Dictionary<string, string>(); var m = Regex.Match(text, @"^[ \t]*""?ConVars""?[ \t]*(//[^\n]*)?\r?\n[ \t]*\{", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (!m.Success) return d; var depth = 1;
+        foreach (var raw in text[(m.Index + m.Length)..].Split('\n'))
+        {
+            var l = Regex.Replace(raw, @"//.*$", "").Trim();
+            if (depth == 1 && Regex.Match(l, @"^""?(?<k>[A-Za-z_][\w.]*)""?[ \t]+""?(?<v>[^\s""{}]+)""?$") is { Success: true } x) d[x.Groups["k"].Value] = x.Groups["v"].Value;
+            depth += l.Count(c => c == '{') - l.Count(c => c == '}'); if (depth <= 0) break;
+        }
+        return d;
+    }
+    /// <summary>Engine lines other tools changed, compared with the unmodded gameinfo.gi that they or DeadTint kept. Empty without one.</summary>
+    public Dictionary<string, string> OtherEngine()
+    {
+        var plain = new[] { ".complock-bak", ".deadtint-backup" }.Select(x => GameInfo + x).Where(File.Exists).Select(File.ReadAllText).FirstOrDefault(t => !AddonLine.IsMatch(t)); if (plain == null) return [];
+        var was = ConVars(plain); return ConVars(PatchEngine(File.ReadAllText(GameInfo), new Dictionary<string, string>())).Where(x => was.GetValueOrDefault(x.Key) != x.Value && Tweaks.Allowed(x.Key, x.Value)).ToDictionary();
+    }
+
     /// <summary>What other tools have set, ignoring our own block.</summary>
     public string? OtherEngineValue(string name)
     {
@@ -120,19 +151,31 @@ public sealed class GameInstall(string citadel)
     public string? Installed() => IsOurs(PackPath) ? PackPath : OldPacks().FirstOrDefault();
 
     /// <summary>Writes the pack and turns it on. Returns true if gameinfo.gi had to be changed.</summary>
-    public bool Install(PackBuilder b, IReadOnlyDictionary<string, string>? engine = null)
+    public bool Install(PackBuilder b, IReadOnlyDictionary<string, string>? engine = null, IReadOnlyList<string>? mods = null)
     {
         // Deadlock keeps these open while it runs. Find out before changing anything, so an install is never left half done.
         var old = OldPacks().ToList();
-        foreach (var f in old.Append(GameInfo).Append(PackPath).Where(File.Exists))
+        foreach (var f in old.Concat(OwnMods()).Append(GameInfo).Append(PackPath).Where(File.Exists))
             using (File.Open(f, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
         PatchEngine(PatchGameInfo(File.ReadAllText(GameInfo)), engine ?? new Dictionary<string, string>());
         Directory.CreateDirectory(Folder);
-        b.Write(PackPath);
+        b.Write(PackPath); PutMods(mods ?? []);
         var changed = EnableAddons(engine);
         foreach (var f in old) File.Delete(f);
         if (!IsActive()) throw new IOException("The pack was written but gameinfo.gi did not keep the change. Another mod tool may be resetting it.");
         return changed;
+    }
+
+    // CompLock packs live beside ours as pak02 and up, so nothing in the addons folder is touched.
+    string ModList => Path.Combine(Folder, "mods.txt");
+    IEnumerable<string> OwnMods() => File.Exists(ModList) ? File.ReadAllLines(ModList).Where(l => Regex.IsMatch(l, @"^pak(0[2-9]|[1-9]\d)_dir\.vpk$")).Select(l => Path.Combine(Folder, l)).Where(File.Exists).ToList() : [];
+    void PutMods(IReadOnlyList<string> mods)
+    {
+        var to = mods.Select((m, i) => (From: m, To: Path.Combine(Folder, $"pak{i + 2:00}_dir.vpk"))).ToList();
+        foreach (var f in OwnMods()) if (!to.Any(t => t.To == f)) File.Delete(f);
+        if (to.Count == 0) { File.Delete(ModList); return; }
+        File.WriteAllLines(ModList, to.Select(t => Path.GetFileName(t.To)));
+        foreach (var (from, dest) in to) if (!File.Exists(dest) || new FileInfo(dest).Length != new FileInfo(from).Length || CompLock.Hash(dest) != CompLock.Hash(from)) File.Copy(from, dest, true);
     }
 
     /// <summary>The pack exists and gameinfo.gi loads it first.</summary>
@@ -146,7 +189,7 @@ public sealed class GameInstall(string citadel)
     public bool Remove()
     {
         var mine = OldPacks().ToList(); if (IsOurs(PackPath)) mine.Add(PackPath);
-        foreach (var f in mine) File.Delete(f);
+        foreach (var f in mine.Concat(OwnMods())) File.Delete(f); if (File.Exists(ModList)) File.Delete(ModList);
         var text = File.ReadAllText(GameInfo); var clean = PatchEngine(OwnLine.Replace(text, ""), new Dictionary<string, string>());
         if (clean != text) File.WriteAllText(GameInfo, clean);
         if (Directory.Exists(Folder) && !Directory.EnumerateFileSystemEntries(Folder).Any()) Directory.Delete(Folder);

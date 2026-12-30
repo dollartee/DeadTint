@@ -45,6 +45,7 @@ You need Windows 10 or 11 (64-bit). Windows may warn about an unknown publisher,
 | **Skins** ¹ | Drop in a hero skin you downloaded (`.zip`, `.rar`, `.7z`, `.vpk`) and see it in 3D. |
 | **Enemies only** ¹ | Colours the enemy team and leaves yours alone. |
 | **Performance** ¹ | Field of view, fewer particles, low-detail map, health bar colours and more. |
+| **Presets** ¹ | Your whole setup in one file, including your CompLock setup. A friend takes it over with one click. |
 
 ¹ New and not fully tested in matches yet. [Tell me](https://github.com/dollartee/DeadTint/issues/new/choose) how it works for you.
 
@@ -72,6 +73,8 @@ Each of these ends the same way: close Deadlock, press **Apply to Deadlock** and
 
 **Install a Deadlock skin.** Download one, for example from GameBanana, and drop the file on the **Skins** page.
 
+**Share your whole setup.** Press **Save Preset** on the Home page and send the file. Your friend presses **Open Preset**, then **Use and Apply**.
+
 ## Questions
 
 <details><summary><b>Is this a cheat? Can I get banned?</b></summary>
@@ -86,7 +89,7 @@ Deadlock only loads packs when it starts, so restart it. After a Deadlock update
 
 <details><summary><b>How do I undo everything?</b></summary>
 
-Press **Remove from Deadlock** on the Home page. That deletes DeadTint's pack, takes its lines out of `gameinfo.gi` and brings your old crosshair back. Other mods stay as they are.
+Press **Remove from Deadlock** on the Home page. That deletes DeadTint's pack, takes its lines out of `gameinfo.gi` and brings your old crosshair and graphics options back. Other mods stay as they are.
 </details>
 
 <details><summary><b>Does it work with other mods?</b></summary>
@@ -101,7 +104,7 @@ DeadTint doesn't come with any. Make a folder called `Sounds` next to `DeadTint.
 
 <details><summary><b>What does it send over the internet?</b></summary>
 
-Nothing. Your settings stay in `%APPDATA%\DeadTint`. Packs you save contain the sounds and pictures you picked, but not where they were stored on your PC.
+Nothing about you. Your settings stay in `%APPDATA%\DeadTint`. DeadTint only goes online when a preset uses mods by CompLock, which it downloads from deadlockconfig.com. Packs and presets you save contain the sounds and pictures you picked, but not where they were stored on your PC.
 </details>
 
 The [guide](docs/GUIDE.md) explains every page in detail.

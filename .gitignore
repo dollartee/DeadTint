@@ -20,3 +20,4 @@ gameinfo.gi*
 # personal settings
 settings.json
 testfiles/
+*.deadtint

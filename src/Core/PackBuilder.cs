@@ -120,7 +120,7 @@ public sealed partial class PackBuilder : IDisposable
         if (s.RecolourTracers) { progress?.Report("Recolouring bullet tracers…"); BuildTracers(s); }
         progress?.Report("Building sounds…");
         BuildSounds(s);
-        if (output.Count == 0 && s.Tweaks.Engine().Count == 0 && !s.Crosshair.On) throw new InvalidOperationException("Nothing is switched on yet. Pick a hero look, skin, map, sky, tracer colour, crosshair, sound or performance option first.");
+        if (output.Count == 0 && s.Tweaks.Engine().Count == 0 && !s.Crosshair.On && s.CompLock.Count == 0) throw new InvalidOperationException("Nothing is switched on yet. Pick a hero look, skin, map, sky, tracer colour, crosshair, sound or performance option first.");
         output[Marker] = Encoding.UTF8.GetBytes(s.ToShareableJson());
     }
 

@@ -28,7 +28,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => { var max = WindowState == WindowState.Maximized; Root.Margin = new(max ? 7 : 0); MaxBtn.Content = max ? "\uE923" : "\uE922"; AutomationProperties.SetName(MaxBtn, max ? "Restore" : "Maximise"); };
         saveTimer.Tick += (_, _) => { saveTimer.Stop(); SaveNow(); };
         Activated += (_, _) => { if (!loading) ShowRestart(); };
-        Closing += (_, _) => { SaveNow(); player?.Dispose(); };
+        Closing += (_, _) => { if (!replaced) SaveNow(); player?.Dispose(); };
         SourceInitialized += (_, _) => View3D.Offscreen = !ShowActivated; // the layout check draws without a visible window
         View3D.SkinChanged += () => ShowFlow(); View3D.Failed += Say;
         HeroPicker.Changed += c => Edit(l => l.Colour = c.Hex, From.Picker); TracerPicker.Changed += c => SetTracer(c.Hex, From.Picker);
@@ -86,7 +86,7 @@ public partial class MainWindow : Window
     {
         FolderState.Text = game == null ? "Deadlock not found" : "Deadlock found";
         FolderPath.Text = game?.Addons ?? "Deadlock was not found. Browse to its folder, usually steamapps\\common\\Deadlock.";
-        OpenBtn.IsEnabled = game != null; ApplyBtn.IsEnabled = SaveBtn.IsEnabled = CheckBtn.IsEnabled = game != null && !busy;
+        OpenBtn.IsEnabled = game != null; ApplyBtn.IsEnabled = SaveBtn.IsEnabled = CheckBtn.IsEnabled = game != null && !busy; UsePreset.IsEnabled = game != null && !busy; OpenPresetBtn.IsEnabled = SavePresetBtn.IsEnabled = !busy;
         try { GameInfoText.Text = game == null ? "Unknown until Deadlock is found." : game.PackEnabled ? "On. DeadTint loads before other packs." : "Off. Apply will switch it on."; }
         catch (IOException e) { GameInfoText.Text = "Could not read gameinfo.gi: " + e.Message; }
     }
@@ -116,6 +116,7 @@ public partial class MainWindow : Window
         Row("Gun volume", set.GunVolume == 0 ? "Silent" : $"{set.GunVolume}%");
         var on = speedRows.Count(r => r.Get()); Row("Performance", (on, set.Tweaks.ViewRatio > Tweaks.Stock) switch { (0, false) => "Original", (0, true) => View(), (_, false) => Count(), _ => $"{View()}, {Count()}" });
         string View() => $"{Tweaks.Degrees(set.Tweaks.ViewRatio):0}° view"; string Count() => on == 1 ? "1 option on" : $"{on} options on";
+        if (set.CompLock.Count > 0 || set.Tweaks.Own.Count > 0) Row("CompLock", $"{set.CompLock.Count} mods, {set.Tweaks.Own.Count} engine settings from a preset");
         string state; string? mine = null;
         try { mine = game?.Installed(); state = mine == null ? "Not installed" : game!.IsActive() ? "Installed" : "Installed, but not switched on"; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { state = e.Message; }
         Row("In Deadlock", state); RemoveBtn.IsEnabled = mine != null && !busy; ShowRestart();
@@ -154,7 +155,7 @@ public partial class MainWindow : Window
         Banner(null); Say(start);
         var snapshot = System.Text.Json.JsonSerializer.Deserialize<Settings>(set.ToJson())!; var folder = game.Citadel; var progress = new Progress<string>(Say);
         string result;
-        try { result = await Task.Run(() => { using var b = new PackBuilder(folder, build && layered ? game.OtherPacks() : null, build && layered ? Skin.Active(snapshot) : null); if (build) b.Build(snapshot, progress); var r = job(b); return b.Warnings.Count == 0 ? r : r + " " + string.Join(" ", b.Warnings); }); }
+        try { result = await Task.Run(() => { mods = build && layered ? CompLock.Get(snapshot.CompLock, game.Addons, progress) : []; using var b = new PackBuilder(folder, build && layered ? mods.Concat(game.OtherPacks()) : null, build && layered ? Skin.Active(snapshot) : null); if (build) b.Build(snapshot, progress); var r = job(b); return b.Warnings.Count == 0 ? r : r + " " + string.Join(" ", b.Warnings); }); }
         catch (UnauthorizedAccessException) { result = "Windows blocked writing to the Deadlock folder. Try running DeadTint as administrator."; problem = ("That did not work", result); }
         catch (Exception e) { result = e.Message; problem = ("That did not work", result); }
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background); // let queued progress text land first
@@ -163,16 +164,16 @@ public partial class MainWindow : Window
 
     async void Apply_Click(object s, RoutedEventArgs e) => await Work("Building your pack…", b =>
     {
-        game!.Install(b, set.Tweaks.Engine()); var others = game.Conflicts(b.Files.Keys);
+        game!.Install(b, set.Tweaks.Engine(), mods); var others = game.Conflicts(b.Files.Keys);
         Dispatcher.Invoke(() => ShowConflicts(others));
-        return "Installed and switched on. Start Deadlock to see it." + SyncAim(set.Crosshair, game.Citadel);
+        return "Installed and switched on. Start Deadlock to see it." + SyncAim(set.Crosshair, game.Citadel) + SyncGraphics();
     }, needsClosed: true);
     async void SaveAs_Click(object s, RoutedEventArgs e)
     {
         var d = new SaveFileDialog { Title = "Save pack", FileName = "pak01_dir.vpk", Filter = "Valve pack (*.vpk)|*.vpk" }; if (d.ShowDialog(this) != true) return;
         await Work("Building your pack…", b => { b.Write(d.FileName); return $"Saved {Path.GetFileName(d.FileName)}." + (set.Tweaks.Engine().Count > 0 ? " Field of view and engine settings are not part of a pack file, only Apply sets them." : "") + (set.Crosshair.On ? " The crosshair is not part of it either." : "") + (set.Skins.Any(x => x.On) ? " Skins stay out, because they belong to their makers." : ""); }, layered: false);
     }
-    async void Remove_Click(object s, RoutedEventArgs e) => await Work("Removing…", _ => (game!.Remove() ? "Removed. Restart Deadlock if it is open." : "No DeadTint pack is installed.") + SyncAim(new(), game.Citadel), build: false, needsClosed: true);
+    async void Remove_Click(object s, RoutedEventArgs e) => await Work("Removing…", _ => (game!.Remove() ? "Removed. Restart Deadlock if it is open." : "No DeadTint pack is installed.") + SyncAim(new(), game.Citadel) + RestoreGraphics(), build: false, needsClosed: true);
     async void Check_Click(object s, RoutedEventArgs e) => await Work("Checking other packs…", b => { var o = game!.Conflicts(b.Files.Keys); Dispatcher.Invoke(() => ShowConflicts(o)); return "Addon check finished."; });
     void ShowConflicts(List<(string Pack, int Files)> l) => ConflictText.Text = l.Count == 0 ? "No other addon packs change the same files."
         : "These packs change some of the same files. DeadTint goes first and keeps their changes where it can:\n" + string.Join("\n", l.Select(x => x.Files == 0 ? $"•  {x.Pack}" : $"•  {x.Pack}: {x.Files} shared files")) + "\nIf you change these packs, press Apply again.";
@@ -365,6 +366,7 @@ public partial class MainWindow : Window
         Row(EngineRows, "No ragdolls", "Heroes and troopers don't tumble when they die.", () => t.RagdollsOff, v => t.RagdollsOff = v, "cl_disable_ragdolls", "true");
         Row(EngineRows, "Skip small details", "No grass, clutter, ropes, wind, splashes, breaking pieces or foot placement.", () => t.LighterEngine, v => t.LighterEngine = v, "sc_clutter_enable", "false");
         Row(EngineRows, "Sound update cap", "Playing sounds update about 60 times a second instead of every frame.", () => t.SoundCap, v => t.SoundCap = v);
+        Row(EffectRows, "No distance fog", "Far parts of the map stay clear instead of fading out.", () => t.FogOff, v => t.FogOff = v);
         Row(EffectRows, "Fewer particles", "Drops sparks, dust, debris, embers and blood. Smoke, rings and beams stay so you can still read abilities.", () => t.FewerParticles, v => t.FewerParticles = v);
         Row(EffectRows, "Low-detail map", "Uses the game's own small texture sizes. Does little with a map theme on, because that already replaces most of them.", () => t.LowDetailMap, v => t.LowDetailMap = v);
         Row(EffectRows, "Brighter lighting", "Brighter picture without dark corners, lamp glow or storm glow.", () => t.BrighterLight, v => t.BrighterLight = v);
@@ -384,7 +386,7 @@ public partial class MainWindow : Window
     }
     void ShowSpeed()
     {
-        ShowView();
+        ShowView(); ShowOwn();
         foreach (var r in speedRows)
         {
             const string extra = " Another mod already does this."; var other = false; if (r.Engine != null) try { other = game?.OtherEngineValue(r.Engine) == r.Value; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

@@ -114,6 +114,7 @@ public sealed partial class PackBuilder
 public sealed class PlayerSettings(string folder, string memory)
 {
     public string Shapes => Path.Combine(folder, "remote", "cfg", "citadel_hero_settings.lst");
+    public string Video => Path.Combine(folder, "local", "cfg", "video.txt");
     public string Machine => Path.Combine(folder, "local", "cfg", "machine_convars.vcfg");
     public static string DefaultMemory => Path.Combine(Path.GetDirectoryName(Settings.DefaultPath)!, "crosshair-before.json");
 

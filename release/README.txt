@@ -1,4 +1,4 @@
-DeadTint 2.4.1 - looks, tracers, crosshair, map, sky and sounds for Deadlock (Windows 10/11, 64-bit)
+DeadTint 2.5.0 - looks, tracers, crosshair, map, sky and sounds for Deadlock (Windows 10/11, 64-bit)
 
 HOW TO USE
 1. Run DeadTint.exe. It finds Deadlock through Steam. If it can't, use Game Folder > Browse.
@@ -43,6 +43,12 @@ PERFORMANCE
   other mods that set the same thing are commented out while yours are on, and come back when you turn them off.
 - The FPS gain depends on your PC and has not been measured. CompLock (deadlockconfig.com, by jcStani and HoppCX)
   worked out which engine settings help. DeadTint makes its own files and contains none of theirs.
+
+PRESETS
+- Save Preset on the Home page puts your whole setup in one file, including sounds, pictures, graphics options and a
+  CompLock setup. A friend presses Open Preset, then Use and Apply. Only share files you have the right to share.
+- Mods by CompLock are not in the file. DeadTint downloads them from deadlockconfig.com and checks them.
+- Your previous setup is saved first in %APPDATA%\DeadTint\Presets. Resolution, window mode and skins stay as they are.
 
 GOOD TO KNOW
 - Deadlock locks its files while it is open. If you press Apply then, DeadTint waits and finishes once you close it.

@@ -34,6 +34,36 @@ var jobs = new List<Action>
         Check("rejects unknown gameinfo", Throws(() => GameInstall.PatchGameInfo("nothing here")));
         Check("rgb parse", Rgb.TryParse("0f0", out var c) && c.Hex == "#00FF00" && !Rgb.TryParse("zz", out _));
     }),
+    () => Section("preset", () =>
+    {
+        var none = new Dictionary<string, string>(); var dir = Path.Combine(tmp, "preset"); if (Directory.Exists(dir)) Directory.Delete(dir, true); var g = Path.Combine(dir, "Deadlock", "game", "citadel"); Directory.CreateDirectory(Path.Combine(g, "addons"));
+        // A friend's PC: unmodded gameinfo.gi, no CompLock, graphics on other values.
+        var cl = Path.Combine(game, "gameinfo.gi.complock-bak"); var plain = File.Exists(cl) ? File.ReadAllText(cl) : Stock(); File.WriteAllText(Path.Combine(g, "gameinfo.gi"), plain); File.WriteAllText(Path.Combine(g, "pak01_dir.vpk"), "x");
+        var fog = GameInstall.PatchEngine(plain, new Tweaks { FogOff = true }.Engine()); Check("fog off, and back to every byte", (fog != plain || !File.Exists(cl)) && GameInstall.PatchEngine(fog, new Tweaks { FogOff = true }.Engine()) == fog && GameInstall.PatchEngine(fog, none) == plain);
+        Check("refuses unsafe engine lines", !Tweaks.Allowed("sv_cheats", "1") && !Tweaks.Allowed("a_b", "1\" \"x") && !Tweaks.Allowed("a b", "1") && !Tweaks.Allowed("r_drawothermodels", "2") && Tweaks.Allowed("r_farz", "7000") && new Tweaks { Own = { ["sv_cheats"] = "1" } }.Engine().Count == 0);
+        Check("own options win over taken over lines", new Tweaks { ViewRatio = 194, Own = { ["r_aspectratio"] = "2.15" } }.Engine()["r_aspectratio"] == "1.94");
+        var me = new GameInstall(game); var wav = Path.Combine(dir, "hit.wav"); File.WriteAllBytes(wav, [1, 2, 3]); var sub = Directory.CreateDirectory(Path.Combine(dir, "b")).FullName; File.WriteAllBytes(Path.Combine(sub, "hit.wav"), [4, 5]); var png = Path.Combine(dir, "p.png"); File.WriteAllBytes(png, [9]);
+        var mine = new Settings { GameFolder = game, Tweaks = new() { ViewRatio = 194 }, Headshot = new() { Files = [wav, Path.Combine(sub, "hit.wav")] }, Kill = new() { Files = [wav] }, Look = new() { Texture = Look.Image, ImageFile = png }, Skins = [new() { Name = "s", On = true }] };
+        var cap = Preset.Capture(mine, me, PlayerSettings.Detect()?.Video); var file = Path.Combine(dir, "Test.deadtint"); Preset.Save(cap, file);
+        using (var z = System.IO.Compression.ZipFile.OpenRead(file)) { using var r = new StreamReader(z.GetEntry("settings.json")!.Open()); var t = r.ReadToEnd(); Check("preset has no folders or user name", !t.Contains(@":\\") && !t.Contains(Environment.UserName + "\\") && z.Entries.Count == 4, $"{z.Entries.Count} entries"); }
+        var got = Preset.Open(file, Path.Combine(dir, "friend")); Check("sounds with the same name stay apart", got.Headshot.Files.Count == 2 && File.ReadAllBytes(got.Headshot.Files[1]).Length == 2 && got.Kill.Files[0] == got.Headshot.Files[0] && File.ReadAllBytes(got.Look.ImageFile!)[0] == 9);
+        var use = Preset.Use(got, new() { GameFolder = g, Skins = [new() { Name = "f", On = true }], SavedLooks = { ["x"] = new() } }); Check("friend keeps folder, skins and looks", use.GameFolder == g && use.Skins is [{ Name: "f", On: false }] && use.SavedLooks.ContainsKey("x") && use.Tweaks.ViewRatio == 194);
+        var bad = Path.Combine(dir, "bad.deadtint"); using (var z = new System.IO.Compression.ZipArchive(File.Create(bad), System.IO.Compression.ZipArchiveMode.Create)) { using var w = new StreamWriter(z.CreateEntry("settings.json").Open()); w.Write("{\"Kill\":{\"Files\":[\"x.exe\"]}}"); } File.WriteAllText(bad + "2", "no zip");
+        Check("damaged or odd presets are refused", Throws(() => Preset.Open(bad, dir)) && Throws(() => Preset.Open(bad + "2", dir)));
+        Check("shared packs leave CompLock out", cap.ToShareableJson() is var sj && Settings.Load(Write("sj.json", sj)) is { CompLock.Count: 0, Graphics.Count: 0, Tweaks.Own.Count: 0 });
+        const string v1 = "\"video.cfg\"\r\n{\r\n\t\"setting.defaultres\"\t\t\"2560\"\r\n\t\"setting.mat_viewportscale\"\t\t\"0.67\"\r\n}\r\n"; var vf = Write("video.txt", v1); Graphics.Apply(vf, new Dictionary<string, string> { ["mat_viewportscale"] = "1", ["r_arealights"] = "false", ["defaultres"] = "1" });
+        var v2 = File.ReadAllText(vf); Graphics.Restore(vf); Check("graphics options set, resolution kept, put back", v2.Contains("\"2560\"") && v2.Contains("scale\"\t\t\"1\"") && v2.Contains("arealights") && File.ReadAllText(vf).Contains("0.67") && !File.Exists(vf + ".deadtint-backup"));
+        // The real thing: take this PC's CompLock setup to the friend's folder.
+        if (cap.CompLock.Count == 0) return;
+        var other = new GameInstall(g); var now = new Dictionary<string, string>(me.OtherEngine()); Check("engine lines captured", cap.Tweaks.Own.Count > 50 && cap.Tweaks.Own.All(x => now[x.Key] == x.Value) && !cap.Tweaks.Own.ContainsKey("r_aspectratio"), $"{cap.Tweaks.Own.Count} lines, fog off {cap.Tweaks.FogOff}, {cap.Graphics.Count} graphics");
+        var log = new Progress<string>(); var packs = CompLock.Get(use.CompLock, other.Addons, log, Path.Combine(tmp, "complock")); Check("CompLock's packs come from its site", packs.Count == cap.CompLock.Count, string.Join(", ", packs.Select(Path.GetFileName)));
+        Check("already installed packs are not fetched again", CompLock.Get(use.CompLock, me.Addons, null, Path.Combine(tmp, "never")).Count == 0 && !Directory.Exists(Path.Combine(tmp, "never")));
+        using var b = new PackBuilder(game, packs); b.Build(new() { RecolourHeroes = false, RecolourTracers = true }); var eng = use.Tweaks.Engine(); Check("installs once", other.Install(b, eng, packs) && !other.Install(b, eng, packs) && other.IsActive());
+        var a = me.OtherEngine(); var f2 = other.OtherEngine().Count; var text = File.ReadAllText(other.GameInfo); Check("friend has the same engine lines", eng.Where(x => x.Key != GameInstall.Fog).All(x => text.Contains($"\"{x.Key}\" \"{x.Value}\"")) && cap.Tweaks.FogOff == text.Contains("\"VolumetricFog\" \"0\""), $"{eng.Count}");
+        var mineP = Directory.GetFiles(me.Addons, "pak*_dir.vpk").Select(CompLock.Hash).ToHashSet(); var theirs = Directory.GetFiles(other.Folder, "pak*_dir.vpk").Where(x => x != other.PackPath).Select(CompLock.Hash).ToList(); Check("friend has the same packs, byte for byte", theirs.Count == cap.CompLock.Count && theirs.All(mineP.Contains), $"{theirs.Count(mineP.Contains)}/{theirs.Count}");
+        other.Remove(); Check("removing leaves nothing behind", !Directory.Exists(other.Folder) && File.ReadAllText(other.GameInfo) is var end && !end.Contains("DeadTint") && !end.Contains("deadtint"));
+        string Write(string n, string t) { var p = Path.Combine(dir, n); File.WriteAllText(p, t); return p; }
+    }),
     () => Section("heroes", () =>
     {
         using var b = new PackBuilder(game); var heroes = b.Heroes();
@@ -280,7 +310,7 @@ var jobs = new List<Action>
         // Work on copies in the temp folder, never on the player's real settings.
         var root = Path.Combine(tmp, "player"); if (Directory.Exists(root)) Directory.Delete(root, true); var memory = Path.Combine(root, "before.json"); var u = new PlayerSettings(Path.Combine(root, "1", "1422450"), memory);
         Directory.CreateDirectory(Path.GetDirectoryName(u.Shapes)!); Directory.CreateDirectory(Path.GetDirectoryName(u.Machine)!);
-        var stock = File.ReadAllText(Path.Combine(game, "cfg", "citadel_hero_settings.lst")); var mine = Regex.Replace(stock, "(heroes = ?\r?\n\t\\{)(\r?\n)", "$1$2\t\thero_haze = $2\t\t{$2\t\t\tcrosshair_pip_width = \"9\"$2\t\t}$2").Replace("mouse_sensitivity = \"0.25\"", "mouse_sensitivity = \"0.77\""); Check("test file has a hero's own crosshair", mine.Contains("\"9\"") && mine.Contains("0.77"));
+        var stock = File.ReadAllText(Path.Combine(game, "cfg", "citadel_hero_settings.lst")); var mine = Regex.Replace(stock, "(heroes = ?\r?\n\t\\{)(\r?\n)", "$1$2\t\thero_haze = $2\t\t{$2\t\t\tcrosshair_pip_width = \"9\"$2\t\t}$2")is var h ? Regex.Replace(h, "mouse_sensitivity = \"[^\"]*\"", "mouse_sensitivity = \"0.77\"") : ""; Check("test file has a hero's own crosshair", mine.Contains("\"9\"") && mine.Contains("0.77"));
         const string conv = "\"config\"\r\n{\r\n\t\"convars\"\r\n\t{\r\n\t\t\"citadel_crosshair_hit_marker_duration\"\t\t\"0.1\"\r\n\t\t\"volume\"\t\t\"0.29\"\r\n\t}\r\n}\r\n"; File.WriteAllText(u.Shapes, mine); File.WriteAllText(u.Machine, conv);
         var c = new Crosshair { On = true, MarkerOn = true, MarkerTime = 250, Colour = "#112233", Thickness = 3, Gap = 0 }; u.Apply(c, game); var now = File.ReadAllText(u.Shapes);
         Check("every value written", c.Values().All(v => PlayerSettings.ReadShape(now, v.Key) == v.Value), string.Join(" ", c.Values().Take(4)));

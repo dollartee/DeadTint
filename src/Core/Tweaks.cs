@@ -24,6 +24,13 @@ public sealed class Tweaks
     public string EnemyHealth { get; set; } = "#FFD400";
     public bool HealthNumbers { get; set; }
 
+    public bool FogOff { get; set; }
+    /// <summary>Engine lines taken over from another tool. The options above win over them.</summary>
+    public Dictionary<string, string> Own { get; set; } = [];
+    static readonly Regex OwnName = new(@"^[A-Za-z_][\w.]{1,80}$"), OwnValue = new(@"^[^\s""{}\\/]{1,60}$"), Refused = new(@"^(sv_|rcon|net_|con_)|cheat|wireframe|fullbright|drawothermodels", RegexOptions.IgnoreCase);
+    /// <summary>Presets come from other people, so nothing for servers, networking or seeing more than the game shows.</summary>
+    public static bool Allowed(string name, string value) => OwnName.IsMatch(name) && OwnValue.IsMatch(value) && !Refused.IsMatch(name);
+
     public const int Stock = 178, Widest = 260;
     /// <summary>Horizontal view in degrees for an aspect ratio in percent. The game shows 106 degrees at 16:9.</summary>
     public static double Degrees(int ratio) => 2 * Math.Atan(Math.Tan(53 * Math.PI / 180) * ratio / Stock) * 180 / Math.PI;
@@ -33,7 +40,7 @@ public sealed class Tweaks
     /// <summary>Lines for the ConVars part of gameinfo.gi.</summary>
     public SortedDictionary<string, string> Engine()
     {
-        var d = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var d = new SortedDictionary<string, string>(StringComparer.Ordinal); foreach (var (k, v) in Own) if (Allowed(k, v)) d[k] = v; if (FogOff) d[GameInstall.Fog] = "0";
         if (ViewRatio > Stock) d["r_aspectratio"] = (Math.Min(ViewRatio, Widest) / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
         if (CumulativeDamage) d["citadel_damage_text_cumulative_mode"] = "1";
         if (ClothOff) d["cloth_update"] = "false";

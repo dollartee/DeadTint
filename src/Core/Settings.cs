@@ -77,6 +77,11 @@ public sealed class Settings
     public HitSound Body { get; set; } = new();
     public HitSound Kill { get; set; } = new();
 
+    /// <summary>CompLock packs that DeadTint gets from CompLock's site and loads itself, by CompLock's file name.</summary>
+    public List<string> CompLock { get; set; } = [];
+    /// <summary>Graphics options from a preset that are still to be written. Empty afterwards, so later changes in the game stay.</summary>
+    public Dictionary<string, string> Graphics { get; set; } = [];
+
     public string? GameFolder { get; set; }    // ...\Deadlock\game\citadel
 
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, IgnoreReadOnlyProperties = true };
@@ -103,7 +108,7 @@ public sealed class Settings
     /// <summary>For packs, which people share: file names only, because folders contain the Windows user name.</summary>
     public string ToShareableJson()
     {
-        var s = JsonSerializer.Deserialize<Settings>(ToJson())!; s.GameFolder = null; s.Skins.Clear();
+        var s = JsonSerializer.Deserialize<Settings>(ToJson())!; s.GameFolder = null; s.Skins.Clear(); s.CompLock.Clear(); s.Graphics.Clear(); s.Tweaks.Own.Clear();
         foreach (var h in new[] { s.Headshot, s.Body, s.Kill }) h.Files = [.. h.Files.Select(f => Path.GetFileName(f))];
         foreach (var l in s.HeroLooks.Values.Append(s.Look)) if (l.ImageFile != null) l.ImageFile = Path.GetFileName(l.ImageFile);
         s.SavedLooks.Clear(); return s.ToJson();

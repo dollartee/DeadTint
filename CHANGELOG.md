@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+
+- Presets: save your whole setup in one file, and a friend takes it over with one click
+- Presets carry a CompLock setup too. Its mods are downloaded from CompLock's site and checked
+- New option: no distance fog
+
 ## 2.4.1
 
 First public release.
